@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>مترجم الإشارة</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    body { margin:0; padding:15px; font-family: sans-serif; text-align: center; background:#fff; }
+    video { width:100%; max-width:400px; border-radius:12px; }
+    button { margin:8px; padding:12px 20px; font-size:16px; border-radius:8px; border:1px solid #ccc; background:#f0f0f0; }
+    #outputSentence { font-size:22px; margin:15px; min-height:40px; border-bottom:2px solid #0088cc; display:inline-block; padding:10px; }
+  </style>
+</head>
+<body>
+  <h2>مترجم لغة الإشارة</h2>
+  <video id="video" autoplay playsinline></video>
+  <canvas id="canvas" style="display:none;"></canvas>
+  <div id="outputSentence"></div>
+  <button id="speakBtn">🔊 انطق الجملة</button>
+  <button id="clearBtn">🗑 مسح</button>
+  <div style="margin-top:15px;">
+    <button id="recordBtn" disabled>⏺ سجل إشارة</button>
+    <button id="stopBtn" disabled>⏹ إيقاف</button>
+  </div>
+  <div id="recordingStatus"></div>
+
+  <script>
+    // Telegram WebApp setup
+    const tg = window.Telegram.WebApp;
+    tg.expand();
+    tg.ready();
+
+    // هنا سنضيف لاحقاً كود الكاميرا و MediaPipe والنموذج
+    console.log("تم تحميل الصفحة");
+  </script>
+</body>
+</html>
