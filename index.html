@@ -5,6 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>مترجم الإشارة</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/holistic/holistic.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs"></script>
   <style>
     body { margin:0; padding:15px; font-family: sans-serif; text-align: center; background:#fff; }
     video { width:100%; max-width:400px; border-radius:12px; }
@@ -33,6 +36,129 @@
 
     // هنا سنضيف لاحقاً كود الكاميرا و MediaPipe والنموذج
     console.log("تم تحميل الصفحة");
-  </script>
+  </// Telegram WebApp
+const tg = window.Telegram.WebApp;
+tg.expand();
+tg.ready();
+
+// العناصر
+const video = document.getElementById('video');
+const canvas = document.getElementById('canvas');
+const ctx = canvas.getContext('2d');
+const sentenceDiv = document.getElementById('outputSentence');
+const speakBtn = document.getElementById('speakBtn');
+const clearBtn = document.getElementById('clearBtn');
+const recordBtn = document.getElementById('recordBtn');
+const stopBtn = document.getElementById('stopBtn');
+const recStatus = document.getElementById('recordingStatus');
+
+let holistic;
+let currentSentence = [];
+let isRecording = false;
+let recordedFrames = [];
+let signName = '';
+
+// بدء الكاميرا الخلفية
+async function startCamera() {
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: 'environment', width: 640, height: 480 },
+      audio: false
+    });
+    video.srcObject = stream;
+    video.onloadedmetadata = () => {
+      video.play();
+      initHolistic();
+      recordBtn.disabled = false;
+    };
+  } catch(e) {
+    alert('تعذر تشغيل الكاميرا: ' + e.message);
+  }
+}
+
+// تهيئة MediaPipe Holistic
+function initHolistic() {
+  holistic = new Holistic({
+    locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/holistic/${file}`
+  });
+  holistic.setOptions({
+    modelComplexity: 1,
+    smoothLandmarks: true,
+    minDetectionConfidence: 0.7,
+    minTrackingConfidence: 0.7
+  });
+  holistic.onResults(onResults);
+
+  const camera = new Camera(video, {
+    onFrame: async () => {
+      await holistic.send({ image: video });
+    },
+    width: 640,
+    height: 480
+  });
+  camera.start();
+}
+
+// دالة تستدعى مع كل إطار
+function onResults(results) {
+  // رسم النقاط لإظهارها فقط للتصحيح (اختياري)
+  // سنستعمل النتائج للتسجيل والاستدلال لاحقاً
+  if (isRecording) {
+    const frame = {
+      left: results.leftHandLandmarks || [],
+      right: results.rightHandLandmarks || [],
+      pose: results.poseLandmarks || []
+    };
+    recordedFrames.push(frame);
+  }
+  // لاحقاً سنضيف استدعاء النموذج هنا
+}
+
+// تسجيل إشارة جديدة
+recordBtn.onclick = () => {
+  signName = prompt('اكتب اسم الإشارة (مثلاً: مرحبا):');
+  if (!signName) return;
+  recordedFrames = [];
+  isRecording = true;
+  recordBtn.disabled = true;
+  stopBtn.disabled = false;
+  recStatus.innerText = 'جاري تسجيل ' + signName + '...';
+};
+
+stopBtn.onclick = () => {
+  isRecording = false;
+  recordBtn.disabled = false;
+  stopBtn.disabled = true;
+  recStatus.innerText = 'تم تسجيل ' + recordedFrames.length + ' إطار';
+  // حفظ البيانات كملف JSON وتحميله
+  const data = JSON.stringify({ sign: signName, frames: recordedFrames });
+  const blob = new Blob([data], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = signName + '_' + Date.now() + '.json';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+};
+
+// نطق الجملة
+speakBtn.onclick = () => {
+  const text = currentSentence.join(' ');
+  if (!text) return;
+  const utterance = new SpeechSynthesisUtterance(text);
+  utterance.lang = 'ar-SA';  // جرب 'ar' أو 'ar-EG' حسب صوت جهازك
+  speechSynthesis.speak(utterance);
+};
+
+// مسح الجملة
+clearBtn.onclick = () => {
+  currentSentence = [];
+  sentenceDiv.innerText = '';
+};
+
+// تشغيل الكاميرا
+startCamera();>
 </body>
 </html>
